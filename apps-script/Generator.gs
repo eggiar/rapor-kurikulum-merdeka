@@ -20,7 +20,7 @@ function generateSemester() {
     });
   });
 
-  var jmlInput = 0, jmlRapor = 0, mulai = Date.now(), terpotong = false;
+  var jmlInput = 0, jmlRapor = 0, mulai = Date.now(), terpotong = false, perluSinkron = [];
   var habis = function () { return Date.now() - mulai > 270000; }; // batas aman < 6 menit
   model.mapel.forEach(function (m) {
     var e = peta[m.Kode];
@@ -60,8 +60,14 @@ function generateSemester() {
       catatFile_(model, 'RAPOR', r.Rombel, ss);
     }
     // juga memulihkan file setengah jadi, template lama, atau tab yang terhapus (isi Presensi tetap)
-    if (!sudahJadi_(ss, FILE_OK) || TAB_RAPOR.some(function (n) { return !ss.getSheetByName(n); })) siapkanFileRapor_(ss);
-    terapkanAturanRapor_(ss);
+    if (!sudahJadi_(ss, FILE_OK) || TAB_RAPOR.some(function (n) { return !ss.getSheetByName(n); })) {
+      siapkanFileRapor_(ss);
+      perluSinkron.push(r.Rombel);
+    }
+    if (nilaiPenanda_(ss, ATURAN_RAPOR_OK) !== pemisah_(ss.getSheetByName('Rapor'))) {
+      terapkanAturanRapor_(ss);
+      aturPenanda_(ss, ATURAN_RAPOR_OK, pemisah_(ss.getSheetByName('Rapor')));
+    }
     pasangKop_(ss, model);
     catatFile_(model, 'RAPOR', r.Rombel, ss);
     jmlRapor++;
@@ -72,11 +78,15 @@ function generateSemester() {
     return 'Sebagian sudah dibuat (' + jmlInput + ' file Input, ' + jmlRapor + ' file Rapor), tetapi waktu eksekusi Google hampir habis. ' +
       'Jalankan menu 2 sekali lagi untuk melanjutkan — file yang sudah ada tidak akan dibuat ulang.';
   }
-  // Isi daftar siswa, info, presensi di file rapor
-  model.rombel.forEach(function (r) { if (model.files['RAPOR|' + r.Rombel] && !habis()) sinkronRombel(r.Rombel, model); });
+  // Isi daftar siswa, info, presensi hanya di file Rapor yang baru dibuat / dibangun ulang.
+  // File lain diperbarui lewat menu 3 (lebih cepat daripada menarik semua kelas setiap kali).
+  var belum = [];
+  perluSinkron.forEach(function (nama) { if (habis()) belum.push(nama); else sinkronRombel(nama, model); });
 
   return jmlInput + ' file Input dan ' + jmlRapor + ' file Rapor siap di folder "' + folder.induk.getName() +
-    '". Link ada di sheet Daftar File. Jangan lupa Share folder itu ke para guru (Editor).';
+    '". Link ada di sheet Daftar File. Jangan lupa Share folder itu ke para guru (Editor).' +
+    (belum.length ? ' Kelas ' + belum.join(', ') + ' belum berisi data: jalankan menu 3.' :
+      ' Untuk memperbarui nilai / daftar siswa di file Rapor, jalankan menu 3.');
 }
 
 function validasiMaster_(model) {
@@ -197,7 +207,10 @@ function rumusBaris_(r) {
   return f;
 }
 
-var FILE_OK = 'rapor_km_file_v5'; // penanda: file Rapor dibangun dengan rumus sesuai locale
+var FILE_OK = 'rapor_km_file_v5';
+var RUMUS_OK = 'rapor_km_rumus_v1';      // naikkan bila rumusBaris_ diubah
+var ATURAN_RAPOR_OK = 'rapor_km_aturan_rapor_v1';
+var KOP_OK = 'rapor_km_kop'; // penanda: file Rapor dibangun dengan rumus sesuai locale
 var ATURAN_OK = 'rapor_km_aturan_v3'; // penanda: validasi & format bersyarat sudah memakai pemisah yang benar
 
 function adaSiswa_(sh) {
@@ -243,6 +256,9 @@ function siapkanSheetKelompok_(ss, nama, info, siswa) {
   }
   var akhir = start + tambah.length - 1;
   if (akhir < IN.FIRST) return;
+  // Lewati bila tidak ada siswa baru dan rumus sudah versi terbaru (pemisah ; / , ikut dicek)
+  var versiRumus = RUMUS_OK + '|' + pemisah_(sh) + '|' + akhir;
+  if (!tambah.length && nilaiPenanda_(sh, RUMUS_OK) === versiRumus) return;
   // Nomor urut ditulis ulang 1..n (sekaligus memperbaiki nomor lama yang salah)
   var no = [];
   for (var b = IN.FIRST; b <= akhir; b++) no.push([b - IN.FIRST + 1]);
@@ -254,6 +270,7 @@ function siapkanSheetKelompok_(ss, nama, info, siswa) {
   if (tambah.length) {
     sh.getRange(IN.FIRST, 1, akhir - IN.FIRST + 1, IN.LAST).setBorder(true, true, true, true, true, true, '#b7b7b7', SpreadsheetApp.BorderStyle.SOLID);
   }
+  aturPenanda_(sh, RUMUS_OK, versiRumus);
 }
 
 function bangunHeaderKelompok_(sh) {
@@ -430,6 +447,8 @@ function siapkanFileRapor_(ss) {
   var def = ss.getSheetByName('Sheet1') || ss.getSheetByName('Lembar1');
   if (def) ss.deleteSheet(def);
   if (!sudahJadi_(ss, FILE_OK)) ss.addDeveloperMetadata(FILE_OK);
+  aturPenanda_(ss, ATURAN_RAPOR_OK, null);
+  aturPenanda_(ss, KOP_OK, null);
 }
 
 function info_(key) { return '_info!$B$' + (INFO_KEYS.indexOf(key) + 1); }
@@ -621,7 +640,14 @@ function bangunTemplatePerbaikan_(sh) {
  */
 var KOP_KOLOM = { Rapor: 10, Perbaikan: 8 };
 function pasangKop_(ss, model) {
+  var idKop = (String(model.p[P.KOP] || '').match(/[-\w]{25,}/) || [''])[0];
+  var lengkap = Object.keys(KOP_KOLOM).every(function (n) {
+    var s = ss.getSheetByName(n);
+    return s && (idKop ? s.getImages().length > 0 : true);
+  });
+  if (lengkap && nilaiPenanda_(ss, KOP_OK) === idKop) return; // kop tidak berubah
   var kop = ambilKop_(model);
+  aturPenanda_(ss, KOP_OK, idKop);
   Object.keys(KOP_KOLOM).forEach(function (nama) {
     var sh = ss.getSheetByName(nama);
     if (!sh) return;

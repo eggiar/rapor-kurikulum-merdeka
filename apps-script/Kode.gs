@@ -349,6 +349,18 @@ function sudahJadi_(obj, kunci) {
   return obj.getDeveloperMetadata().some(function (m) { return m.getKey() === kunci; });
 }
 
+/** Nilai penanda (developer metadata) atau null bila tidak ada. */
+function nilaiPenanda_(obj, kunci) {
+  var m = obj.getDeveloperMetadata().filter(function (x) { return x.getKey() === kunci; })[0];
+  return m ? String(m.getValue() || '') : null;
+}
+
+/** Ganti penanda: hapus yang lama, lalu (bila nilai bukan null) pasang dengan nilai baru. */
+function aturPenanda_(obj, kunci, nilai) {
+  obj.getDeveloperMetadata().forEach(function (x) { if (x.getKey() === kunci) x.remove(); });
+  if (nilai !== null) obj.addDeveloperMetadata(kunci, String(nilai));
+}
+
 /** Pastikan sheet punya minimal sekian baris & kolom (sheet baru hanya 1000 baris x 26 kolom). */
 function pastikanUkuran_(sh, baris, kolom) {
   if (sh.getMaxRows() < baris) sh.insertRowsAfter(sh.getMaxRows(), baris - sh.getMaxRows());

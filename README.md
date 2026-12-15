@@ -40,6 +40,8 @@ Sistem pengolahan nilai, remedial, dan cetak rapor untuk SMA. Keputusan desain l
    Ganti kop = ganti link di Pengaturan, lalu menu 2 lagi. Bila dikosongkan, bagian atas hanya berisi nama sekolah.
 
 ## Kalau file atau tab terhapus
+- **Menu 2 berikutnya cepat:** file, tab, rumus, aturan warna, dan kop yang sudah ada dan tidak berubah dilewati.
+  Nilai guru tidak pernah ditimpa. Menu 2 hanya menarik nilai ke file Rapor yang baru dibuat; untuk kelas lain pakai menu 3.
 - **Nilai hanya tersimpan di file Input.** Tab, baris, atau file yang dibuat ulang oleh menu 2 akan kosong.
 - **Tab / baris terhapus:** pulihkan lewat *File → Histori versi*. Menu 2 membuat ulang tab kelas yang hilang (kosong).
   Nama tab jangan diganti: script mencari tab dengan nama persis (`X.1`, `XI Pilihan`).
