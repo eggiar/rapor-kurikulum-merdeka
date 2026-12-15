@@ -306,6 +306,32 @@ function kolom_(n) {
 
 function bulat_(v) { return typeof v === 'number' ? Math.round(v) : ''; }
 
+/**
+ * Rumus untuk validasi data & format bersyarat harus mengikuti locale spreadsheet:
+ * locale seperti Indonesia memakai ";" sebagai pemisah argumen. (setFormula biasa selalu memakai ",".)
+ * Pemisah dideteksi sekali per spreadsheet dengan mencoba aturan uji di satu sel.
+ */
+var PEMISAH_ = {};
+function rumusAturan_(sh, f) {
+  var ss = sh.getParent(), id = ss.getId();
+  if (!(id in PEMISAH_)) {
+    var sel = sh.getRange(sh.getMaxRows(), sh.getMaxColumns());
+    try {
+      sel.setDataValidation(SpreadsheetApp.newDataValidation().requireFormulaSatisfied('=AND(TRUE,TRUE)').build());
+      SpreadsheetApp.flush();
+      PEMISAH_[id] = ',';
+    } catch (e) {
+      PEMISAH_[id] = ';';
+    }
+    sel.clearDataValidations();
+  }
+  return PEMISAH_[id] === ';' ? f.replace(/,/g, ';') : f;
+}
+
+function sudahJadi_(obj, kunci) {
+  return obj.getDeveloperMetadata().some(function (m) { return m.getKey() === kunci; });
+}
+
 /** Pastikan sheet punya minimal sekian baris & kolom (sheet baru hanya 1000 baris x 26 kolom). */
 function pastikanUkuran_(sh, baris, kolom) {
   if (sh.getMaxRows() < baris) sh.insertRowsAfter(sh.getMaxRows(), baris - sh.getMaxRows());

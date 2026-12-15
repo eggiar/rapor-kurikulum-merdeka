@@ -55,8 +55,8 @@ function generateSemester() {
     if (!ss) {
       ss = buatSpreadsheet_('Rapor ' + r.Rombel + ' - ' + model.periode, folder.rapor);
       catatFile_(model, 'RAPOR', r.Rombel, ss);
-      siapkanFileRapor_(ss);
     }
+    if (!sudahJadi_(ss, 'rapor_km_file_ok')) siapkanFileRapor_(ss); // juga memulihkan file yang setengah jadi
     catatFile_(model, 'RAPOR', r.Rombel, ss);
     jmlRapor++;
   });
@@ -194,7 +194,7 @@ function rumusBaris_(r) {
 function siapkanSheetKelompok_(ss, nama, info, siswa) {
   var sh = ss.getSheetByName(nama);
   // Sheet setengah jadi (mis. pembuatan sebelumnya gagal) dan belum berisi siswa: buat ulang.
-  if (sh && (sh.getMaxColumns() < IN.LAST || sh.getRange(8, IN.C_PRED).getValue() !== 'Predikat') && sh.getLastRow() < IN.FIRST) {
+  if (sh && !sudahJadi_(sh, 'rapor_km_sheet_ok') && sh.getLastRow() < IN.FIRST) {
     if (ss.getSheets().length === 1) ss.insertSheet('_sementara');
     ss.deleteSheet(sh);
     sh = null;
@@ -279,7 +279,7 @@ function bangunHeaderKelompok_(sh) {
   // Validasi input: angka 0-100 atau BL
   var A = L(IN.C_TP) + IN.FIRST;
   var val = SpreadsheetApp.newDataValidation()
-    .requireFormulaSatisfied('=OR(AND(ISNUMBER(' + A + '),' + A + '>=0,' + A + '<=100),UPPER(' + A + ')="BL")')
+    .requireFormulaSatisfied(rumusAturan_(sh, '=OR(AND(ISNUMBER(' + A + '),' + A + '>=0,' + A + '<=100),UPPER(' + A + ')="BL")'))
     .setAllowInvalid(false).setHelpText('Isi angka 0–100, atau BL (belum mengumpulkan). Kosongkan bila belum diajarkan.').build();
   sh.getRange(IN.FIRST, IN.C_TP, MAKS_BARIS_FORMAT, IN.C_RSAS - IN.C_TP + 1).setDataValidation(val);
 
@@ -291,11 +291,11 @@ function bangunHeaderKelompok_(sh) {
   var rPred = sh.getRange(IN.FIRST, IN.C_PRED, MAKS_BARIS_FORMAT, 1);
   var H = L(IN.C_ETP) + IN.FIRST;
   sh.setConditionalFormatRules([
-    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=UPPER(' + A + ')="BL"')
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(rumusAturan_(sh, '=UPPER(' + A + ')="BL"'))
       .setBackground('#f9cb9c').setRanges([rIn]).build(),
-    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND(ISNUMBER(' + A + '),' + A + '<' + K + ')')
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(rumusAturan_(sh, '=AND(ISNUMBER(' + A + '),' + A + '<' + K + ')'))
       .setBackground('#f4cccc').setFontColor('#990000').setRanges([rAsli]).build(),
-    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND(ISNUMBER(' + H + '),ROUND(' + H + ')<' + K + ')')
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(rumusAturan_(sh, '=AND(ISNUMBER(' + H + '),ROUND(' + H + ')<' + K + ')'))
       .setFontColor('#cc0000').setBold(true).setRanges([rHasil]).build(),
     SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('D')
       .setFontColor('#cc0000').setBold(true).setRanges([rPred]).build()
@@ -313,6 +313,7 @@ function bangunHeaderKelompok_(sh) {
    sh.getRange(IN.FIRST, IN.C_ETP, MAKS_BARIS_FORMAT, IN.LAST - IN.C_ETP + 1)].forEach(function (r) {
     r.protect().setWarningOnly(true).setDescription('Rumus / identitas — sebaiknya tidak diubah');
   });
+  sh.addDeveloperMetadata('rapor_km_sheet_ok');
 }
 
 function siapkanDeskripsiTP_(ss, tingkat) {
@@ -392,6 +393,7 @@ function siapkanFileRapor_(ss) {
   });
   var def = ss.getSheetByName('Sheet1') || ss.getSheetByName('Lembar1');
   if (def) ss.deleteSheet(def);
+  ss.addDeveloperMetadata('rapor_km_file_ok');
 }
 
 function info_(key) { return '_info!$B$' + (INFO_KEYS.indexOf(key) + 1); }
@@ -399,6 +401,7 @@ function info_(key) { return '_info!$B$' + (INFO_KEYS.indexOf(key) + 1); }
 function bangunTemplateRapor_(sh) {
   var T1 = RP.TABLE_FIRST, TN = RP.TABLE_FIRST + RP.TABLE_ROWS - 1;
   var S = 'IFERROR(VLOOKUP($L$3,_siswa!$B:$I,', SE = ',FALSE),"")';
+  sh.getRange(1, 1, sh.getMaxRows(), sh.getMaxColumns()).breakApart();
   sh.clear();
   sh.setColumnWidth(1, 32); sh.setColumnWidth(2, 250); sh.setColumnWidths(3, 6, 46);
   sh.setColumnWidth(9, 60); sh.setColumnWidth(10, 62); sh.setColumnWidth(11, 30); sh.setColumnWidth(12, 230);
@@ -479,9 +482,9 @@ function bangunTemplateRapor_(sh) {
   var nilai = sh.getRange(T1, 3, RP.TABLE_ROWS, 7);
   var pred = sh.getRange(T1, 10, RP.TABLE_ROWS, 1);
   sh.setConditionalFormatRules([
-    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND($A' + T1 + '="",$B' + T1 + '<>"")')
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(rumusAturan_(sh, '=AND($A' + T1 + '="",$B' + T1 + '<>"")'))
       .setBold(true).setBackground('#eef2f8').setRanges([body]).build(),
-    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND(ISNUMBER(C' + T1 + '),ISNUMBER($K' + T1 + '),C' + T1 + '<$K' + T1 + ')')
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(rumusAturan_(sh, '=AND(ISNUMBER(C' + T1 + '),ISNUMBER($K' + T1 + '),C' + T1 + '<$K' + T1 + ')'))
       .setBold(true).setFontColor('#cc0000').setBackground('#fbe3e3').setRanges([nilai]).build(),
     SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('D')
       .setBold(true).setFontColor('#cc0000').setBackground('#fbe3e3').setRanges([pred]).build()
@@ -494,6 +497,7 @@ function bangunTemplateRapor_(sh) {
 function bangunTemplatePerbaikan_(sh) {
   var B1 = RP.PB_FIRST, BN = RP.PB_FIRST + RP.PB_ROWS - 1;
   var S = 'IFERROR(VLOOKUP($J$3,_siswa!$B:$I,', SE = ',FALSE),"")';
+  sh.getRange(1, 1, sh.getMaxRows(), sh.getMaxColumns()).breakApart();
   sh.clear();
   [30, 150, 150, 72, 280, 45, 110, 70, 20, 230].forEach(function (w, i) { sh.setColumnWidth(i + 1, w); });
   sh.getRange('A1:H1').merge().setValue('LAPORAN PERBAIKAN NILAI').setFontSize(13).setFontWeight('bold').setHorizontalAlignment('center');
