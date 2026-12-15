@@ -74,6 +74,7 @@ function setupMaster() {
     .forEach(function (n, i) { ss.setActiveSheet(ss.getSheetByName(n)); ss.moveActiveSheet(i + 1); });
   var def = ss.getSheetByName('Sheet1') || ss.getSheetByName('Lembar1');
   if (def && def.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(def);
+  pasangCatatanMaster_(ss);
   ss.setActiveSheet(ss.getSheetByName(SH.PETUNJUK));
 }
 
@@ -101,7 +102,7 @@ function buatPengaturan_(ss) {
     [P.KOTA, 'Grati', 'Dipakai di "Grati, 17 Desember 2026"'],
     [P.KEPSEK, '', ''],
     [P.NIP_KEPSEK, '', 'Kosongkan bila tidak ada'],
-    [P.TAPEL, '2026/2027', ''],
+    [P.TAPEL, '2026/2027', 'Contoh: 2026/2027'],
     [P.SEMESTER, 'Ganjil', 'Ganjil / Genap'],
     [P.JENIS, 'STS', 'STS = rapor tengah semester, SAS = rapor akhir semester (hanya mengubah judul)'],
     [P.TANGGAL, new Date(), 'Tanggal di tanda tangan rapor'],
@@ -114,6 +115,9 @@ function buatPengaturan_(ss) {
     [P.FOLDER_SEMESTER, '', 'Diisi otomatis oleh menu 2']
   ];
   if (sh.getLastRow() === 0) sh.getRange(1, 1, 1, 3).setValues([['Pengaturan', 'Nilai', 'Keterangan']]);
+  // Master lama: ganti label "Tahun Pelajaran" → "Tahun Ajaran" (nilainya tetap)
+  var lbl = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), 1).getValues();
+  lbl.forEach(function (r, i) { if (String(r[0]).trim() === 'Tahun Pelajaran') sh.getRange(i + 1, 1).setValue(P.TAPEL); });
   var ada = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), 1).getValues().map(function (r) { return String(r[0]).trim(); });
   bawaan.forEach(function (r) { if (ada.indexOf(r[0]) < 0) sh.appendRow(r); });
   sh.getRange(1, 1, 1, 3).setFontWeight('bold').setBackground('#1f4e79').setFontColor('#ffffff');
@@ -127,38 +131,4 @@ function buatPengaturan_(ss) {
     if (r[0] === P.KERTAS) cell.setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['A4', 'F4']).build());
     if (r[0] === P.TANGGAL) cell.setNumberFormat('d mmmm yyyy');
   });
-}
-
-function buatPetunjukMaster_(ss) {
-  var sh = ambilAtauBuatSheet_(ss, SH.PETUNJUK);
-  if (sh.getLastRow() > 0) return;
-  var t = [
-    ['RAPOR KURIKULUM MERDEKA — FILE MASTER'],
-    [''],
-    ['LANGKAH AWAL SEMESTER (operator/kurikulum)'],
-    ['1. Isi sheet Pengaturan (nama sekolah, kepala sekolah, tahun pelajaran, semester, KKTP default, bobot).'],
-    ['2. Isi sheet Rombel (nama rombel, tingkat X/XI/XII, wali kelas).'],
-    ['3. Isi sheet Mapel: Kelompok (Umum/Pilihan/Mulok), Urutan di rapor, Tingkat yang mengambil (mis. X,XI,XII), Guru, KKTP per tingkat bila beda dari default.'],
-    ['   - Bila guru berbeda per kelas, isi sheet Pengampu (Kode Mapel + Kelompok Belajar, mis. "X.1" atau "XI Pilihan").'],
-    ['4. Isi sheet Paket (kelas XI/XII): kode paket + daftar kode mapel pilihan dipisah koma, mis. FIS-P,KIM-P,BIO-P,MTK-TL.'],
-    ['5. Isi sheet Siswa (NIS wajib & unik, rombel, paket untuk XI/XII, nama orang tua).'],
-    ['6. Pengecualian pilihan per siswa: sheet Koreksi (TAMBAH / HAPUS kode mapel).'],
-    ['7. Menu Rapor KM > 2. Buat / perbarui file semester. File Input (per mapel) dan Rapor (per rombel) dibuat di folder semester; link ada di sheet Daftar File.'],
-    ['8. Bagikan (Share) folder semester ke semua guru sebagai Editor.'],
-    [''],
-    ['SELAMA SEMESTER'],
-    ['- Guru mapel mengisi nilai di file Input: angka 0-100, BL = belum mengumpulkan (dihitung 0), kosong = belum diajarkan.'],
-    ['- Remedial/susulan diisi di kolom REMEDIAL (nilai yang dipakai maksimal KKTP, tidak pernah menurunkan nilai).'],
-    ['- Guru mengisi deskripsi singkat tiap TP di sheet "Deskripsi TP" (muncul di Laporan Perbaikan).'],
-    ['- Wali kelas mengisi Presensi di file Rapor kelasnya.'],
-    ['- Menu 3: tarik nilai ke file Rapor (pratinjau di sheet Rapor / Perbaikan, dan Leger).'],
-    ['- Menu 4 / 5: buat PDF satu kelas (otomatis menarik nilai dulu). PDF tersimpan di folder PDF.'],
-    [''],
-    ['Siswa baru / pindah: ubah sheet Siswa, lalu jalankan menu 2 lagi (siswa baru ditambahkan di bawah; nilai lama tidak terhapus).'],
-    ['Ubah KKTP/bobot di tengah semester: ubah di Master, lalu menu "Kirim ulang KKTP & bobot ke file Input".']
-  ];
-  sh.getRange(1, 1, t.length, 1).setValues(t);
-  sh.getRange('A1').setFontSize(14).setFontWeight('bold');
-  [3, 14].forEach(function (r) { sh.getRange(r, 1).setFontWeight('bold'); });
-  sh.setColumnWidth(1, 1000);
 }

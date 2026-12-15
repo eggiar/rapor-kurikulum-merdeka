@@ -21,7 +21,7 @@ Sistem pengolahan nilai, remedial, dan cetak rapor untuk SMA. Keputusan desain l
    - Klik ⚙️ **Project Settings** → centang **Show "appsscript.json" manifest file in editor**.
    - Kembali ke **Editor**. Ganti isi `appsscript.json` dengan isi file `apps-script/appsscript.json`.
    - Hapus isi `Code.gs`, lalu buat file script (tombol **+ → Script**) bernama `Kode`, `Setup`, `Generator`,
-     `Sinkron`, `Cetak`, `DataUji`. Salin isi masing-masing file `.gs` dari folder `apps-script/`.
+     `Sinkron`, `Cetak`, `DataUji`, `Petunjuk`. Salin isi masing-masing file `.gs` dari folder `apps-script/`.
      (`Code.gs` boleh dihapus.)
    - Klik 💾 **Save**.
 4. Kembali ke spreadsheet, **muat ulang (refresh)** halaman. Menu **Rapor KM** muncul di kanan menu Help.
@@ -30,6 +30,12 @@ Sistem pengolahan nilai, remedial, dan cetak rapor untuk SMA. Keputusan desain l
    Peringatan "unsafe" muncul karena script buatan sendiri yang belum diverifikasi Google; ini wajar.
 
 > Alternatif bagi yang memakai `clasp`: `clasp create --type sheets --title "MASTER Rapor KM" --rootDir apps-script`, lalu `clasp push`.
+
+## Petunjuk untuk pengguna
+Setiap file punya sheet **Petunjuk** berisi alur kerja dan tabel contoh pengisian (Master untuk operator,
+file Input untuk guru mapel, file Rapor untuk wali kelas). Judul kolom di setiap sheet juga diberi catatan:
+arahkan kursor ke judul kolom untuk melihat penjelasan dan contoh isinya. Contoh hanya ada di Petunjuk/catatan,
+tidak pernah ditulis ke tabel data.
 
 ## Kop rapor (gambar)
 1. Unggah gambar kop ke Google Drive. Kop sekolah dari contoh rapor ada di [assets/kop-sekolah.png](assets/kop-sekolah.png).
@@ -75,5 +81,5 @@ Ringkasnya:
 - Nilai dibawa dari file Input ke file Rapor oleh script (menu 3; menu 4/5 otomatis menarik dulu), **bukan `IMPORTRANGE`**:
   tidak perlu klik "Allow access" untuk setiap pasangan file, dan file Rapor tetap ringan. Konsekuensinya,
   file Rapor baru berubah setelah menu 3/4/5 dijalankan.
-- Semester baru: ubah Tahun Pelajaran / Semester di Pengaturan, lalu menu 2. File semester lama tetap ada di foldernya.
+- Semester baru: ubah Tahun Ajaran / Semester di Pengaturan, lalu menu 2. File semester lama tetap ada di foldernya.
 - Kertas PDF: `F4` (folio 8,5×13 in) atau `A4` di Pengaturan.

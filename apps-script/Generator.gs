@@ -44,6 +44,11 @@ function generateSemester() {
       siapkanDeskripsiTP_(ss, g.tingkat);
     });
     if (terpotong) return;
+    if (nilaiPenanda_(ss, PETUNJUK_OK) === null) { // file lama: perbarui petunjuk sekali
+      tulisPetunjukInput_(ss, m);
+      aturPenanda_(ss, PETUNJUK_OK, '1');
+    }
+    pasangCatatanDeskripsi_(ss);
     var def = ss.getSheetByName('Sheet1') || ss.getSheetByName('Lembar1');
     if (def && ss.getSheets().length > 1) ss.deleteSheet(def);
     catatFile_(model, 'INPUT', m.Kode, ss);
@@ -146,33 +151,8 @@ function buatSpreadsheet_(nama, folder) {
 // FILE INPUT NILAI
 // =====================================================================
 function siapkanFileInput_(ss, m) {
-  var sh = ambilAtauBuatSheet_(ss, 'Petunjuk');
-  var t = [
-    ['DAFTAR NILAI ' + String(m['Nama Mapel']).toUpperCase()],
-    [''],
-    ['Setiap tab = satu kelompok belajar (rombel, atau "XI Pilihan"/"XII Pilihan" untuk mapel pilihan).'],
-    [''],
-    ['CARA MENGISI'],
-    ['• Angka 0–100  = nilai.'],
-    ['• BL           = siswa belum mengerjakan / mengumpulkan. Dihitung 0 dan muncul di Laporan Perbaikan sebagai "Belum mengumpulkan".'],
-    ['• Kosong       = TP itu belum diajarkan / tidak dinilai. Tidak dihitung.'],
-    ['• Maksimal 4 Lingkup Materi (LM) × 5 TP. Pakai dari kiri; kolom yang tidak dipakai biarkan kosong.'],
-    ['• Remedial / susulan: klik tanda [+] di atas kolom REMEDIAL, isi nilai hasil remedial pada TP/STS/SAS yang sama.'],
-    ['  Nilai yang dipakai = nilai terbesar antara nilai asli dan nilai remedial, tetapi nilai remedial maksimal = KKTP.'],
-    ['• Kolom HASIL dihitung otomatis — jangan diubah.'],
-    ['• Isi deskripsi singkat setiap TP di tab "Deskripsi TP" (tampil di Laporan Perbaikan siswa).'],
-    [''],
-    ['RUMUS'],
-    ['Nilai LM = rata-rata TP yang terisi.  Rata-rata Harian = rata-rata nilai LM.'],
-    ['Nilai Akhir = Bobot1% × rata2(Rata-rata Harian, STS) + Bobot2% × SAS.  Sebelum SAS ada: rata2(Rata-rata Harian, STS).'],
-    ['Predikat: D di bawah KKTP; rentang KKTP–100 dibagi tiga menjadi C, B, A.'],
-    [''],
-    ['Sel merah = di bawah KKTP. Sel oranye = BL.  Jangan mengubah nama/NIS siswa — perubahan siswa dilakukan di file Master.']
-  ];
-  sh.getRange(1, 1, t.length, 1).setValues(t);
-  sh.getRange('A1').setFontSize(14).setFontWeight('bold');
-  sh.getRange('A5').setFontWeight('bold'); sh.getRange('A15').setFontWeight('bold');
-  sh.setColumnWidth(1, 1000);
+  tulisPetunjukInput_(ss, m);
+  aturPenanda_(ss, PETUNJUK_OK, '1');
 }
 
 function tulisKonfigInput_(ss, model) {
@@ -207,7 +187,7 @@ function rumusBaris_(r) {
   return f;
 }
 
-var FILE_OK = 'rapor_km_file_v5';
+var FILE_OK = 'rapor_km_file_v6';
 var RUMUS_OK = 'rapor_km_rumus_v1';      // naikkan bila rumusBaris_ diubah
 var ATURAN_RAPOR_OK = 'rapor_km_aturan_rapor_v1';
 var KOP_OK = 'rapor_km_kop'; // penanda: file Rapor dibangun dengan rumus sesuai locale
@@ -240,6 +220,7 @@ function siapkanSheetKelompok_(ss, nama, info, siswa) {
     sh.addDeveloperMetadata(ATURAN_OK);
   }
   sh.getRange(2, IN.C_INFO, 4, 1).setValues([[info.mapel], [nama], [info.guru], [info.kktp]]);
+  if (nilaiPenanda_(sh, PETUNJUK_OK) === null) { pasangCatatanInput_(sh); aturPenanda_(sh, PETUNJUK_OK, '1'); }
 
   // Tambahkan siswa yang belum ada (nilai lama tidak disentuh)
   var last = Math.max(sh.getLastRow(), IN.FIRST - 1);
@@ -411,20 +392,7 @@ function kirimKonfigKeInput() {
 // =====================================================================
 var TAB_RAPOR = ['Petunjuk', 'Presensi', 'Rapor', 'Perbaikan', 'Leger', '_info', '_siswa', '_rapor', '_perbaikan'];
 function siapkanFileRapor_(ss) {
-  var pet = ambilAtauBuatSheet_(ss, 'Petunjuk');
-  var t = [
-    ['FILE RAPOR KELAS'],
-    [''],
-    ['• Presensi: wali kelas mengisi jumlah hari Sakit / Izin / Alpa per siswa.'],
-    ['• Rapor & Perbaikan: pratinjau satu siswa — pilih nama di sel kanan atas (kolom L / J).'],
-    ['• Leger: nilai akhir semua mapel + peringkat (untuk internal, tidak dicetak di rapor).'],
-    ['• Nilai di file ini diisi oleh script dari file Input guru. Untuk memperbarui / mencetak PDF satu kelas,'],
-    ['  buka file MASTER > menu Rapor KM > 3 (tarik nilai) atau 4 / 5 (cetak PDF).'],
-    ['• Jangan mengubah tab berawalan _ (data).']
-  ];
-  pet.getRange(1, 1, t.length, 1).setValues(t);
-  pet.getRange('A1').setFontSize(14).setFontWeight('bold');
-  pet.setColumnWidth(1, 900);
+  tulisPetunjukRapor_(ss);
 
   var pr = ambilAtauBuatSheet_(ss, 'Presensi');
   pr.getRange(1, 1, 1, 6).setValues([['No', 'NIS', 'Nama', 'Sakit', 'Izin', 'Alpa']])
@@ -446,6 +414,7 @@ function siapkanFileRapor_(ss) {
   });
   var def = ss.getSheetByName('Sheet1') || ss.getSheetByName('Lembar1');
   if (def) ss.deleteSheet(def);
+  pasangCatatanRapor_(ss);
   if (!sudahJadi_(ss, FILE_OK)) ss.addDeveloperMetadata(FILE_OK);
   aturPenanda_(ss, ATURAN_RAPOR_OK, null);
   aturPenanda_(ss, KOP_OK, null);
@@ -473,7 +442,7 @@ function bangunTemplateRapor_(sh) {
     ['Nama Peserta Didik', '=": "&' + S + '3' + SE, 'Kelas', '=": "&' + info_('Rombel')],
     ['NIS / NISN', '=": "&$L$3&" / "&' + S + '2' + SE, 'Semester', '=": "&' + info_('Semester')],
     ['Nama Sekolah', '=": "&' + info_('Nama Sekolah'), 'Fase', '=": "&' + info_('Fase')],
-    ['Tahun Pelajaran', '=": "&' + info_('Tahun Pelajaran'), '', '']
+    ['Tahun Ajaran', '=": "&' + info_('Tahun Ajaran'), '', '']
   ];
   // kiri: label A:B, isi C:H (lebar) — kanan: label I, isi J (isinya pendek)
   id.forEach(function (r, i) {
@@ -512,9 +481,9 @@ function bangunTemplateRapor_(sh) {
   sh.getRange(r + 1, 9).setFormula(lokal_(sh, '=' + S + '7' + SE)).setHorizontalAlignment('center').setFontWeight('bold').setNumberFormat('0.00');
   sh.getRange(r, 1, 2, 10).setBorder(true, true, true, true, true, true, '#000000', SpreadsheetApp.BorderStyle.SOLID);
   sh.getRange(r + 2, 1, 1, 10).merge()
-    .setValue('Nilai bercetak tebal/merah belum mencapai KKTP. Predikat: D = di bawah KKTP; rentang KKTP–100 dibagi tiga menjadi C, B, A.')
+    .setValue('Nilai bercetak tebal/merah belum mencapai KKTP.')
     .setFontSize(8).setFontStyle('italic').setWrap(true);
-  sh.setRowHeight(r + 2, 26);
+  sh.setRowHeight(r + 2, 16);
   sh.setRowHeight(r + 3, 8);
 
   // Presensi
@@ -583,7 +552,7 @@ function bangunTemplatePerbaikan_(sh) {
   sh.getRange(1, 1, O, 8).merge().setHorizontalAlignment('center').setVerticalAlignment('middle')
     .setFontSize(16).setFontWeight('bold');
   sh.getRange(O + 1, 1, 1, 8).merge().setValue('LAPORAN PERBAIKAN NILAI').setFontSize(13).setFontWeight('bold').setHorizontalAlignment('center');
-  sh.getRange(O + 2, 1, 1, 8).merge().setFormula(lokal_(sh, '="Semester "&' + info_('Semester') + '&" — Tahun Pelajaran "&' + info_('Tahun Pelajaran')))
+  sh.getRange(O + 2, 1, 1, 8).merge().setFormula(lokal_(sh, '="Semester "&' + info_('Semester') + '&" — Tahun Ajaran "&' + info_('Tahun Ajaran')))
     .setHorizontalAlignment('center').setFontWeight('bold');
   sh.setRowHeight(O + 3, 8);
   var r1 = O + 4, r2 = O + 5;

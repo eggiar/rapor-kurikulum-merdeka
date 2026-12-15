@@ -22,7 +22,7 @@ var P = {
   KOTA: 'Tempat Rapor (kota)',
   KEPSEK: 'Kepala Sekolah',
   NIP_KEPSEK: 'NIP Kepala Sekolah',
-  TAPEL: 'Tahun Pelajaran',
+  TAPEL: 'Tahun Ajaran',
   SEMESTER: 'Semester',
   JENIS: 'Jenis Rapor',
   TANGGAL: 'Tanggal Rapor',
@@ -73,7 +73,7 @@ var RP = {
   PB_FIRST: 16, PB_ROWS: 40          // baris tabel di sheet Perbaikan (KOP + 9)
 };
 var INFO_KEYS = ['Nama Sekolah', 'Tempat', 'Kepala Sekolah', 'NIP Kepala Sekolah', 'Rombel', 'Tingkat', 'Fase',
-  'Wali Kelas', 'NIP Wali Kelas', 'Tahun Pelajaran', 'Semester', 'Tanggal Rapor', 'Judul Rapor', 'Diperbarui'];
+  'Wali Kelas', 'NIP Wali Kelas', 'Tahun Ajaran', 'Semester', 'Tanggal Rapor', 'Judul Rapor', 'Diperbarui'];
 
 // =====================================================================
 // MENU
@@ -171,6 +171,7 @@ function bacaPengaturan_() {
   var v = sheetMaster_(SH.PENGATURAN).getDataRange().getValues();
   var o = {};
   v.forEach(function (r) { if (r[0] !== '') o[String(r[0]).trim()] = r[1]; });
+  if (!(P.TAPEL in o) && 'Tahun Pelajaran' in o) o[P.TAPEL] = o['Tahun Pelajaran']; // Master lama
   return o;
 }
 
