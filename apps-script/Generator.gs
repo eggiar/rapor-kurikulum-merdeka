@@ -34,6 +34,8 @@ function generateSemester() {
     }
     tulisKonfigInput_(ss, model);
     Object.keys(e.kb).sort().forEach(function (kb) {
+      if (terpotong) return;
+      if (habis()) { terpotong = true; return; } // berhenti di antara tab, bukan di tengah tab
       var g = e.kb[kb];
       g.siswa.sort(function (a, b) { return a.Rombel.localeCompare(b.Rombel) || String(a.Nama).localeCompare(String(b.Nama)); });
       siapkanSheetKelompok_(ss, kb, {
@@ -41,6 +43,7 @@ function generateSemester() {
       }, g.siswa);
       siapkanDeskripsiTP_(ss, g.tingkat);
     });
+    if (terpotong) return;
     var def = ss.getSheetByName('Sheet1') || ss.getSheetByName('Lembar1');
     if (def && ss.getSheets().length > 1) ss.deleteSheet(def);
     catatFile_(model, 'INPUT', m.Kode, ss);
@@ -57,7 +60,7 @@ function generateSemester() {
       catatFile_(model, 'RAPOR', r.Rombel, ss);
     }
     if (!sudahJadi_(ss, 'rapor_km_file_ok')) siapkanFileRapor_(ss); // juga memulihkan file yang setengah jadi
-    terapkanAturanRapor_(ss);
+    if (!sudahJadi_(ss, ATURAN_OK)) { terapkanAturanRapor_(ss); ss.addDeveloperMetadata(ATURAN_OK); }
     catatFile_(model, 'RAPOR', r.Rombel, ss);
     jmlRapor++;
   });
@@ -192,10 +195,18 @@ function rumusBaris_(r) {
   return f;
 }
 
+var ATURAN_OK = 'rapor_km_aturan_v2'; // penanda: validasi & format bersyarat sudah memakai pemisah yang benar
+
+function adaSiswa_(sh) {
+  var last = sh.getLastRow();
+  if (last < IN.FIRST) return false;
+  return sh.getRange(IN.FIRST, IN.C_NIS, last - IN.FIRST + 1, 1).getValues().some(function (r) { return String(r[0]) !== ''; });
+}
+
 function siapkanSheetKelompok_(ss, nama, info, siswa) {
   var sh = ss.getSheetByName(nama);
   // Sheet setengah jadi (mis. pembuatan sebelumnya gagal) dan belum berisi siswa: buat ulang.
-  if (sh && !sudahJadi_(sh, 'rapor_km_sheet_ok') && sh.getLastRow() < IN.FIRST) {
+  if (sh && !sudahJadi_(sh, 'rapor_km_sheet_ok') && !adaSiswa_(sh)) {
     if (ss.getSheets().length === 1) ss.insertSheet('_sementara');
     ss.deleteSheet(sh);
     sh = null;
@@ -207,8 +218,11 @@ function siapkanSheetKelompok_(ss, nama, info, siswa) {
     var tmp = ss.getSheetByName('_sementara');
     if (tmp) ss.deleteSheet(tmp);
   }
-  pastikanUkuran_(sh, IN.FIRST + MAKS_BARIS_FORMAT, IN.LAST);
-  terapkanAturanInput_(sh);
+  if (!sudahJadi_(sh, ATURAN_OK)) {
+    pastikanUkuran_(sh, IN.FIRST + MAKS_BARIS_FORMAT, IN.LAST);
+    terapkanAturanInput_(sh);
+    sh.addDeveloperMetadata(ATURAN_OK);
+  }
   sh.getRange(2, IN.C_INFO, 4, 1).setValues([[info.mapel], [nama], [info.guru], [info.kktp]]);
 
   // Tambahkan siswa yang belum ada (nilai lama tidak disentuh)
