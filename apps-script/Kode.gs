@@ -315,15 +315,13 @@ var PEMISAH_ = {};
 function rumusAturan_(sh, f) {
   var ss = sh.getParent(), id = ss.getId();
   if (!(id in PEMISAH_)) {
+    // Tulis 1/2 di satu sel lalu baca tampilannya: "0,5" berarti desimal koma -> pemisah argumen ";".
     var sel = sh.getRange(sh.getMaxRows(), sh.getMaxColumns());
-    try {
-      sel.setDataValidation(SpreadsheetApp.newDataValidation().requireFormulaSatisfied('=AND(TRUE,TRUE)').build());
-      SpreadsheetApp.flush();
-      PEMISAH_[id] = ',';
-    } catch (e) {
-      PEMISAH_[id] = ';';
-    }
-    sel.clearDataValidations();
+    sel.setFormula('=1/2').setNumberFormat('0.0');
+    SpreadsheetApp.flush();
+    var tampil = sel.getDisplayValue();
+    sel.clear();
+    PEMISAH_[id] = tampil.indexOf(',') >= 0 ? ';' : ',';
   }
   return PEMISAH_[id] === ';' ? f.replace(/,/g, ';') : f;
 }

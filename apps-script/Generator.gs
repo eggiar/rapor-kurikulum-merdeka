@@ -57,6 +57,7 @@ function generateSemester() {
       catatFile_(model, 'RAPOR', r.Rombel, ss);
     }
     if (!sudahJadi_(ss, 'rapor_km_file_ok')) siapkanFileRapor_(ss); // juga memulihkan file yang setengah jadi
+    terapkanAturanRapor_(ss);
     catatFile_(model, 'RAPOR', r.Rombel, ss);
     jmlRapor++;
   });
@@ -206,6 +207,8 @@ function siapkanSheetKelompok_(ss, nama, info, siswa) {
     var tmp = ss.getSheetByName('_sementara');
     if (tmp) ss.deleteSheet(tmp);
   }
+  pastikanUkuran_(sh, IN.FIRST + MAKS_BARIS_FORMAT, IN.LAST);
+  terapkanAturanInput_(sh);
   sh.getRange(2, IN.C_INFO, 4, 1).setValues([[info.mapel], [nama], [info.guru], [info.kktp]]);
 
   // Tambahkan siswa yang belum ada (nilai lama tidak disentuh)
@@ -276,6 +279,24 @@ function bangunHeaderKelompok_(sh) {
   sh.getRange(IN.FIRST, IN.C_NA, MAKS_BARIS_FORMAT, 2).setFontWeight('bold');
   sh.setFrozenRows(9); sh.setFrozenColumns(3);
 
+  // Grup kolom (bisa dilipat)
+  sh.getRange(1, IN.C_RTP, 1, IN.C_RSAS - IN.C_RTP + 1).shiftColumnGroupDepth(1);
+  sh.getRange(1, IN.C_ETP, 1, N_ITEM).shiftColumnGroupDepth(1);
+  sh.getColumnGroup(IN.C_RTP, 1).collapse();
+  sh.getColumnGroup(IN.C_ETP, 1).collapse();
+
+  // Proteksi mode peringatan
+  [sh.getRange(1, 1, 9, IN.LAST),
+   sh.getRange(IN.FIRST, 1, MAKS_BARIS_FORMAT, 3),
+   sh.getRange(IN.FIRST, IN.C_ETP, MAKS_BARIS_FORMAT, IN.LAST - IN.C_ETP + 1)].forEach(function (r) {
+    r.protect().setWarningOnly(true).setDescription('Rumus / identitas — sebaiknya tidak diubah');
+  });
+  sh.addDeveloperMetadata('rapor_km_sheet_ok');
+}
+
+/** Validasi & format bersyarat sheet nilai. Diterapkan ulang setiap menu 2 (memperbaiki aturan lama). */
+function terapkanAturanInput_(sh) {
+  var L = kolom_;
   // Validasi input: angka 0-100 atau BL
   var A = L(IN.C_TP) + IN.FIRST;
   var val = SpreadsheetApp.newDataValidation()
@@ -301,19 +322,6 @@ function bangunHeaderKelompok_(sh) {
       .setFontColor('#cc0000').setBold(true).setRanges([rPred]).build()
   ]);
 
-  // Grup kolom (bisa dilipat)
-  sh.getRange(1, IN.C_RTP, 1, IN.C_RSAS - IN.C_RTP + 1).shiftColumnGroupDepth(1);
-  sh.getRange(1, IN.C_ETP, 1, N_ITEM).shiftColumnGroupDepth(1);
-  sh.getColumnGroup(IN.C_RTP, 1).collapse();
-  sh.getColumnGroup(IN.C_ETP, 1).collapse();
-
-  // Proteksi mode peringatan
-  [sh.getRange(1, 1, 9, IN.LAST),
-   sh.getRange(IN.FIRST, 1, MAKS_BARIS_FORMAT, 3),
-   sh.getRange(IN.FIRST, IN.C_ETP, MAKS_BARIS_FORMAT, IN.LAST - IN.C_ETP + 1)].forEach(function (r) {
-    r.protect().setWarningOnly(true).setDescription('Rumus / identitas — sebaiknya tidak diubah');
-  });
-  sh.addDeveloperMetadata('rapor_km_sheet_ok');
 }
 
 function siapkanDeskripsiTP_(ss, tingkat) {
@@ -477,6 +485,16 @@ function bangunTemplateRapor_(sh) {
   sh.getRange('L3').setFormula('=IFERROR(INDEX(_siswa!B:B,MATCH(L2,_siswa!D:D,0)),"")').setFontColor('#888888');
   sh.getRange('L4').setValue('Kolom K & L tidak ikut tercetak.').setFontColor('#888888').setFontSize(8);
 
+  sh.hideColumns(11);
+  sh.getRange(1, 1, t + 14, 10).setFontFamily('Arial');
+  sh.setHiddenGridlines(true);
+}
+
+/** Format bersyarat template Rapor. Diterapkan ulang setiap menu 2. */
+function terapkanAturanRapor_(ss) {
+  var sh = ss.getSheetByName('Rapor');
+  if (!sh) return;
+  var T1 = RP.TABLE_FIRST;
   // Format bersyarat: baris judul kelompok & nilai di bawah KKTP
   var body = sh.getRange(T1, 1, RP.TABLE_ROWS, 10);
   var nilai = sh.getRange(T1, 3, RP.TABLE_ROWS, 7);
@@ -489,9 +507,6 @@ function bangunTemplateRapor_(sh) {
     SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('D')
       .setBold(true).setFontColor('#cc0000').setBackground('#fbe3e3').setRanges([pred]).build()
   ]);
-  sh.hideColumns(11);
-  sh.getRange(1, 1, t + 14, 10).setFontFamily('Arial');
-  sh.setHiddenGridlines(true);
 }
 
 function bangunTemplatePerbaikan_(sh) {
