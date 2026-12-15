@@ -183,6 +183,7 @@ function tulisLeger_(sh, model, rombel, leger, mapelLeger, info) {
   var kode = model.mapel.filter(function (m) { return mapelLeger[m.Kode]; });
   var header = ['No', 'NIS', 'Nama'].concat(kode.map(function (m) { return m.Singkatan || m.Kode; }))
     .concat(['Jumlah', 'Rata-rata', 'Peringkat', 'Tunggakan']);
+  pastikanUkuran_(sh, leger.length + 10, header.length + 2);
   var rataUrut = leger.map(function (l) { return l.rata; }).filter(function (x) { return typeof x === 'number'; })
     .sort(function (a, b) { return b - a; });
   var rows = [], warna = [];

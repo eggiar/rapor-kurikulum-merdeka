@@ -306,6 +306,12 @@ function kolom_(n) {
 
 function bulat_(v) { return typeof v === 'number' ? Math.round(v) : ''; }
 
+/** Pastikan sheet punya minimal sekian baris & kolom (sheet baru hanya 1000 baris x 26 kolom). */
+function pastikanUkuran_(sh, baris, kolom) {
+  if (sh.getMaxRows() < baris) sh.insertRowsAfter(sh.getMaxRows(), baris - sh.getMaxRows());
+  if (sh.getMaxColumns() < kolom) sh.insertColumnsAfter(sh.getMaxColumns(), kolom - sh.getMaxColumns());
+}
+
 function ambilAtauBuatSheet_(ss, nama) {
   return ss.getSheetByName(nama) || ss.insertSheet(nama);
 }

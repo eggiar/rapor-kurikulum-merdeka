@@ -193,8 +193,19 @@ function rumusBaris_(r) {
 
 function siapkanSheetKelompok_(ss, nama, info, siswa) {
   var sh = ss.getSheetByName(nama);
-  var baru = !sh;
-  if (baru) { sh = ss.insertSheet(nama); bangunHeaderKelompok_(sh); }
+  // Sheet setengah jadi (mis. pembuatan sebelumnya gagal) dan belum berisi siswa: buat ulang.
+  if (sh && (sh.getMaxColumns() < IN.LAST || sh.getRange(8, IN.C_PRED).getValue() !== 'Predikat') && sh.getLastRow() < IN.FIRST) {
+    if (ss.getSheets().length === 1) ss.insertSheet('_sementara');
+    ss.deleteSheet(sh);
+    sh = null;
+  }
+  if (!sh) {
+    sh = ss.insertSheet(nama);
+    pastikanUkuran_(sh, IN.FIRST + MAKS_BARIS_FORMAT, IN.LAST);
+    bangunHeaderKelompok_(sh);
+    var tmp = ss.getSheetByName('_sementara');
+    if (tmp) ss.deleteSheet(tmp);
+  }
   sh.getRange(2, IN.C_INFO, 4, 1).setValues([[info.mapel], [nama], [info.guru], [info.kktp]]);
 
   // Tambahkan siswa yang belum ada (nilai lama tidak disentuh)
