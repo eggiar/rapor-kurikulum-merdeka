@@ -307,15 +307,14 @@ function kolom_(n) {
 function bulat_(v) { return typeof v === 'number' ? Math.round(v) : ''; }
 
 /**
- * Rumus untuk validasi data & format bersyarat harus mengikuti locale spreadsheet:
- * locale seperti Indonesia memakai ";" sebagai pemisah argumen. (setFormula biasa selalu memakai ",".)
- * Pemisah dideteksi sekali per spreadsheet dengan mencoba aturan uji di satu sel.
+ * Pemisah argumen rumus mengikuti locale spreadsheet: locale seperti Indonesia (desimal koma)
+ * memakai ";". Semua rumus di kode ditulis dengan "," lalu diubah lewat lokal_() sebelum dipasang.
+ * Pemisah dideteksi sekali per spreadsheet dari tampilan 1/2 ("0,5" -> ";").
  */
 var PEMISAH_ = {};
-function rumusAturan_(sh, f) {
+function pemisah_(sh) {
   var ss = sh.getParent(), id = ss.getId();
   if (!(id in PEMISAH_)) {
-    // Tulis 1/2 di satu sel lalu baca tampilannya: "0,5" berarti desimal koma -> pemisah argumen ";".
     var sel = sh.getRange(sh.getMaxRows(), sh.getMaxColumns());
     sel.setFormula('=1/2').setNumberFormat('0.0');
     SpreadsheetApp.flush();
@@ -323,8 +322,26 @@ function rumusAturan_(sh, f) {
     sel.clear();
     PEMISAH_[id] = tampil.indexOf(',') >= 0 ? ';' : ',';
   }
-  return PEMISAH_[id] === ';' ? f.replace(/,/g, ';') : f;
+  return PEMISAH_[id];
 }
+
+/** Ubah "," pemisah argumen menjadi ";" bila perlu. Koma di dalam teks "..." tidak diubah. */
+function lokal_(sh, f) {
+  if (pemisah_(sh) === ',') return f;
+  return ubahPemisah_(f);
+}
+
+function ubahPemisah_(f) {
+  var out = '', kutip = false;
+  for (var i = 0; i < f.length; i++) {
+    var c = f.charAt(i);
+    if (c === '"') kutip = !kutip;
+    out += (!kutip && c === ',') ? ';' : c;
+  }
+  return out;
+}
+
+function rumusAturan_(sh, f) { return lokal_(sh, f); }
 
 function sudahJadi_(obj, kunci) {
   return obj.getDeveloperMetadata().some(function (m) { return m.getKey() === kunci; });
