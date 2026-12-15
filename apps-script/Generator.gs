@@ -59,7 +59,8 @@ function generateSemester() {
       ss = buatSpreadsheet_('Rapor ' + r.Rombel + ' - ' + model.periode, folder.rapor);
       catatFile_(model, 'RAPOR', r.Rombel, ss);
     }
-    if (!sudahJadi_(ss, FILE_OK)) siapkanFileRapor_(ss); // juga memulihkan file setengah jadi / template lama
+    // juga memulihkan file setengah jadi, template lama, atau tab yang terhapus (isi Presensi tetap)
+    if (!sudahJadi_(ss, FILE_OK) || TAB_RAPOR.some(function (n) { return !ss.getSheetByName(n); })) siapkanFileRapor_(ss);
     terapkanAturanRapor_(ss);
     pasangKop_(ss, model);
     catatFile_(model, 'RAPOR', r.Rombel, ss);
@@ -391,6 +392,7 @@ function kirimKonfigKeInput() {
 // =====================================================================
 // FILE RAPOR KELAS
 // =====================================================================
+var TAB_RAPOR = ['Petunjuk', 'Presensi', 'Rapor', 'Perbaikan', 'Leger', '_info', '_siswa', '_rapor', '_perbaikan'];
 function siapkanFileRapor_(ss) {
   var pet = ambilAtauBuatSheet_(ss, 'Petunjuk');
   var t = [
@@ -427,7 +429,7 @@ function siapkanFileRapor_(ss) {
   });
   var def = ss.getSheetByName('Sheet1') || ss.getSheetByName('Lembar1');
   if (def) ss.deleteSheet(def);
-  ss.addDeveloperMetadata(FILE_OK);
+  if (!sudahJadi_(ss, FILE_OK)) ss.addDeveloperMetadata(FILE_OK);
 }
 
 function info_(key) { return '_info!$B$' + (INFO_KEYS.indexOf(key) + 1); }

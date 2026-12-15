@@ -8,6 +8,9 @@ function sinkronRombel(namaRombel, model) {
   if (!r) throw new Error('Rombel ' + namaRombel + ' tidak ada di sheet Rombel.');
   var ss = bukaFile_(model, 'RAPOR', namaRombel);
   if (!ss) throw new Error('File Rapor ' + namaRombel + ' untuk periode ' + model.periode + ' belum dibuat. Jalankan menu 2.');
+  var hilang = TAB_RAPOR.filter(function (n) { return !ss.getSheetByName(n); });
+  if (hilang.length) throw new Error('Tab ' + hilang.join(', ') + ' di file Rapor ' + namaRombel +
+    ' hilang. Jalankan menu 2 untuk membuatnya kembali (isi Presensi yang masih ada tidak terhapus).');
   var tingkat = String(r.Tingkat).toUpperCase();
 
   var siswa = model.siswa.filter(function (s) { return s.Rombel === namaRombel; })

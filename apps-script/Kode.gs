@@ -385,5 +385,11 @@ function catatFile_(model, jenis, kunci, ss) {
 function bukaFile_(model, jenis, kunci) {
   var f = model.files[jenis + '|' + kunci];
   if (!f || !f.id) return null;
-  try { return SpreadsheetApp.openById(f.id); } catch (e) { return null; }
+  var file;
+  try { file = DriveApp.getFileById(f.id); } catch (e) { return null; } // dihapus permanen → dibuat baru oleh menu 2
+  if (file.isTrashed()) {
+    throw new Error('File "' + file.getName() + '" ada di Sampah Google Drive. Pulihkan dari Sampah (nilainya masih utuh), ' +
+      'atau hapus permanen dari Sampah bila memang ingin dibuatkan file baru yang kosong lewat menu 2.');
+  }
+  return SpreadsheetApp.openById(f.id);
 }
