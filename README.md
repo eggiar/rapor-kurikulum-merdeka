@@ -1,0 +1,60 @@
+# Rapor Kurikulum Merdeka (Google Sheets + Apps Script)
+
+Sistem pengolahan nilai, remedial, dan cetak rapor untuk SMA. Keputusan desain lengkap ada di [DESAIN.md](DESAIN.md).
+
+## Isi folder
+| File | Fungsi |
+|---|---|
+| `apps-script/Kode.gs` | Konstanta, menu, pembaca data Master, logika keanggotaan mapel & nilai |
+| `apps-script/Setup.gs` | Membangun struktur spreadsheet Master |
+| `apps-script/Generator.gs` | Membuat file Input Nilai (per mapel) & Rapor Kelas (per rombel) + templatenya |
+| `apps-script/Sinkron.gs` | Menarik nilai dari file Input ke file Rapor (rapor, perbaikan, leger) |
+| `apps-script/Cetak.gs` | Membuat PDF satu kelas (Rapor / Laporan Perbaikan) |
+| `apps-script/DataUji.gs` | Data uji dari rekap B. Inggris (file BIG) |
+| `apps-script/appsscript.json` | Manifest (zona waktu Asia/Jakarta, izin akses) |
+
+## Pemasangan (sekali saja, ±10 menit)
+1. Buka Google Drive dengan akun yang akan menjadi **pemilik tetap** (sebaiknya akun sekolah).
+   Buat folder, misalnya `Rapor KM`, lalu di dalamnya buat **Google Sheets kosong** dan beri nama `MASTER Rapor KM`.
+2. Di spreadsheet itu: **Extensions → Apps Script**.
+3. Di editor Apps Script:
+   - Klik ⚙️ **Project Settings** → centang **Show "appsscript.json" manifest file in editor**.
+   - Kembali ke **Editor**. Ganti isi `appsscript.json` dengan isi file `apps-script/appsscript.json`.
+   - Hapus isi `Code.gs`, lalu buat file script (tombol **+ → Script**) bernama `Kode`, `Setup`, `Generator`,
+     `Sinkron`, `Cetak`, `DataUji`. Salin isi masing-masing file `.gs` dari folder `apps-script/`.
+     (`Code.gs` boleh dihapus.)
+   - Klik 💾 **Save**.
+4. Kembali ke spreadsheet, **muat ulang (refresh)** halaman. Menu **Rapor KM** muncul di kanan menu Help.
+5. **Rapor KM → 1. Siapkan / perbaiki struktur Master**. Saat pertama kali Google meminta izin
+   ("Authorization required"): pilih akun → *Advanced* → *Go to … (unsafe)* → *Allow*.
+   Peringatan "unsafe" muncul karena script buatan sendiri yang belum diverifikasi Google; ini wajar.
+
+> Alternatif bagi yang memakai `clasp`: `clasp create --type sheets --title "MASTER Rapor KM" --rootDir apps-script`, lalu `clasp push`.
+
+## Mencoba dengan data uji (disarankan sebelum dipakai guru)
+1. **Rapor KM → Data uji → Isi Master dengan data uji (file BIG)**: 86 siswa di X.1, X.2, XI, XII, dua paket, satu koreksi.
+2. Lengkapi sheet **Pengaturan** (kepala sekolah, tanggal rapor).
+3. **Rapor KM → 2. Buat / perbarui file semester**. File dibuat di folder `Rapor KM 2026-2027 Ganjil`
+   (subfolder `Input Nilai`, `Rapor Kelas`, `PDF`). Bila muncul pesan waktu hampir habis, jalankan menu 2 lagi.
+4. **Rapor KM → Data uji → Isi nilai uji B. Inggris ke file Input**.
+5. **Rapor KM → 3. Tarik nilai ke Rapor — semua kelas**, lalu buka file Rapor (link di sheet **Daftar File**):
+   pilih siswa di sel kuning kanan atas pada tab **Rapor** dan **Perbaikan**, lihat tab **Leger**.
+6. **Rapor KM → 4** (PDF Rapor) dan **5** (PDF Laporan Perbaikan), ketik `X.1`.
+
+Setelah selesai mencoba, untuk data asli: buat spreadsheet Master baru (ulangi Pemasangan) atau kosongkan
+sheet Rombel, Siswa, Paket, Koreksi, Daftar File, dan hapus folder semester data uji.
+
+## Pemakaian rutin
+Lihat tab **Petunjuk** di Master (operator), di tiap file Input (guru mapel), dan di file Rapor (wali kelas).
+
+Ringkasnya:
+- **Operator / kurikulum**: isi Pengaturan, Rombel, Mapel, Paket, Siswa, Koreksi → menu 2 → Share folder semester ke guru (Editor).
+- **Guru mapel**: isi nilai per TP (angka / `BL` / kosong), STS, SAS; remedial di kolom REMEDIAL; deskripsi TP.
+- **Wali kelas**: isi Presensi di file Rapor kelasnya → di Master jalankan menu 4 / 5 untuk PDF.
+
+## Catatan teknis
+- Nilai dibawa dari file Input ke file Rapor oleh script (menu 3; menu 4/5 otomatis menarik dulu), **bukan `IMPORTRANGE`**:
+  tidak perlu klik "Allow access" untuk setiap pasangan file, dan file Rapor tetap ringan. Konsekuensinya,
+  file Rapor baru berubah setelah menu 3/4/5 dijalankan.
+- Semester baru: ubah Tahun Pelajaran / Semester di Pengaturan, lalu menu 2. File semester lama tetap ada di foldernya.
+- Kertas PDF: `F4` (folio 8,5×13 in) atau `A4` di Pengaturan.
