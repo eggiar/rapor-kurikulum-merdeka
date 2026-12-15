@@ -41,6 +41,10 @@ function cetakPdf(rombel, jenis) {
       }
       cp.deleteColumns(kolomHapus, cp.getMaxColumns() - kolomHapus + 1);
       if (rapor) cp.hideColumns(11);
+      // tinggi baris tabel mengikuti isi (nama mapel panjang dibungkus jadi 2 baris)
+      var isi = 0;
+      for (var q = t1; q <= tn; q++) if (String(vals[q - 1][1]) !== '') isi++;
+      if (isi) cp.autoResizeRows(t1, isi);
       // pastikan gambar kop ikut tersalin
       var imgTpl = tpl.getImages();
       if (imgTpl.length && !cp.getImages().length) {

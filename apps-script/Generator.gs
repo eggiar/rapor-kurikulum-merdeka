@@ -197,7 +197,7 @@ function rumusBaris_(r) {
   return f;
 }
 
-var FILE_OK = 'rapor_km_file_v4'; // penanda: file Rapor dibangun dengan rumus sesuai locale
+var FILE_OK = 'rapor_km_file_v5'; // penanda: file Rapor dibangun dengan rumus sesuai locale
 var ATURAN_OK = 'rapor_km_aturan_v3'; // penanda: validasi & format bersyarat sudah memakai pemisah yang benar
 
 function adaSiswa_(sh) {
@@ -440,8 +440,8 @@ function bangunTemplateRapor_(sh) {
   sh.getImages().forEach(function (im) { im.remove(); });
   sh.getRange(1, 1, sh.getMaxRows(), sh.getMaxColumns()).breakApart();
   sh.clear();
-  sh.setColumnWidth(1, 32); sh.setColumnWidth(2, 250); sh.setColumnWidths(3, 6, 46);
-  sh.setColumnWidth(9, 60); sh.setColumnWidth(10, 62); sh.setColumnWidth(11, 30); sh.setColumnWidth(12, 230);
+  sh.setColumnWidth(1, 32); sh.setColumnWidth(2, 246); sh.setColumnWidths(3, 6, 46);
+  sh.setColumnWidth(9, 60); sh.setColumnWidth(10, 66); sh.setColumnWidth(11, 30); sh.setColumnWidth(12, 230);
 
   // Blok kop (baris 1..O): diisi gambar oleh pasangKop_, atau nama sekolah bila tidak ada gambar
   sh.getRange(1, 1, O, 10).merge().setHorizontalAlignment('center').setVerticalAlignment('middle')
@@ -454,14 +454,17 @@ function bangunTemplateRapor_(sh) {
     ['Nama Peserta Didik', '=": "&' + S + '3' + SE, 'Kelas', '=": "&' + info_('Rombel')],
     ['NIS / NISN', '=": "&$L$3&" / "&' + S + '2' + SE, 'Semester', '=": "&' + info_('Semester')],
     ['Nama Sekolah', '=": "&' + info_('Nama Sekolah'), 'Fase', '=": "&' + info_('Fase')],
-    ['', '', 'Tahun Pelajaran', '=": "&' + info_('Tahun Pelajaran')]
+    ['Tahun Pelajaran', '=": "&' + info_('Tahun Pelajaran'), '', '']
   ];
+  // kiri: label A:B, isi C:H (lebar) — kanan: label I, isi J (isinya pendek)
   id.forEach(function (r, i) {
     var row = O + 3 + i;
     sh.getRange(row, 1, 1, 2).merge().setValue(r[0]);
-    if (r[1]) sh.getRange(row, 3, 1, 4).merge().setFormula(lokal_(sh, r[1]));
-    sh.getRange(row, 7, 1, 2).merge().setValue(r[2]);
-    sh.getRange(row, 9, 1, 2).merge().setFormula(lokal_(sh, r[3]));
+    sh.getRange(row, 3, 1, 6).merge().setFormula(lokal_(sh, r[1]));
+    if (r[2]) {
+      sh.getRange(row, 9).setValue(r[2]);
+      sh.getRange(row, 10).setFormula(lokal_(sh, r[3]));
+    }
   });
   sh.setRowHeights(O + 3, 4, 19); sh.setRowHeight(O + 7, 8);
 
@@ -479,7 +482,9 @@ function bangunTemplateRapor_(sh) {
   sh.getRange(T1, 3, RP.TABLE_ROWS, 8).setHorizontalAlignment('center');
   sh.getRange(T1, 1, RP.TABLE_ROWS, 1).setHorizontalAlignment('center');
   sh.getRange(h1, 1, TN - h1 + 1, 10).setBorder(true, true, true, true, true, true, '#000000', SpreadsheetApp.BorderStyle.SOLID);
-  sh.setRowHeights(T1, RP.TABLE_ROWS, 19);
+  sh.getRange(T1, 2, RP.TABLE_ROWS, 1).setWrap(true);
+  sh.getRange(T1, 1, RP.TABLE_ROWS, 10).setVerticalAlignment('middle');
+  sh.autoResizeRows(T1, RP.TABLE_ROWS); // tinggi baris otomatis mengikuti isi
 
   var r = TN + 1;
   sh.getRange(r, 1, 1, 8).merge().setValue('Jumlah').setHorizontalAlignment('right').setFontWeight('bold');
@@ -490,6 +495,7 @@ function bangunTemplateRapor_(sh) {
   sh.getRange(r + 2, 1, 1, 10).merge()
     .setValue('Nilai bercetak tebal/merah belum mencapai KKTP. Predikat: D = di bawah KKTP; rentang KKTP–100 dibagi tiga menjadi C, B, A.')
     .setFontSize(8).setFontStyle('italic').setWrap(true);
+  sh.setRowHeight(r + 2, 26);
   sh.setRowHeight(r + 3, 8);
 
   // Presensi
