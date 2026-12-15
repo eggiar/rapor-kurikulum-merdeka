@@ -235,12 +235,16 @@ function siapkanSheetKelompok_(ss, nama, info, siswa) {
   var tambah = siswa.filter(function (s) { return !ada[s.NIS]; });
   var start = last + 1;
   if (tambah.length) {
-    var nilaiId = tambah.map(function (s, i) { return [start - IN.FIRST + 1, s.NIS, s.Nama]; });
+    var nilaiId = tambah.map(function (s, i) { return [start - IN.FIRST + 1 + i, s.NIS, s.Nama]; });
     sh.getRange(start, 1, tambah.length, 3).setNumberFormat('@').setValues(nilaiId);
     sh.getRange(start, 1, tambah.length, 1).setNumberFormat('0');
   }
   var akhir = start + tambah.length - 1;
   if (akhir < IN.FIRST) return;
+  // Nomor urut ditulis ulang 1..n (sekaligus memperbaiki nomor lama yang salah)
+  var no = [];
+  for (var b = IN.FIRST; b <= akhir; b++) no.push([b - IN.FIRST + 1]);
+  sh.getRange(IN.FIRST, IN.C_NO, no.length, 1).setNumberFormat('0').setValues(no);
   // Rumus HASIL ditulis ulang untuk semua baris (kolom ini tidak diisi guru) — sekaligus memperbaiki rumus lama.
   var rumus = [];
   for (var r = IN.FIRST; r <= akhir; r++) rumus.push(rumusBaris_(r).map(function (f) { return lokal_(sh, f); }));
