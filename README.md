@@ -31,6 +31,14 @@ Sistem pengolahan nilai, remedial, dan cetak rapor untuk SMA. Keputusan desain l
 
 > Alternatif bagi yang memakai `clasp`: `clasp create --type sheets --title "MASTER Rapor KM" --rootDir apps-script`, lalu `clasp push`.
 
+## Kop rapor (gambar)
+1. Unggah gambar kop ke Google Drive. Kop sekolah dari contoh rapor ada di [assets/kop-sekolah.png](assets/kop-sekolah.png).
+2. Di Drive: klik kanan gambar → *Share / Bagikan* → *Copy link*.
+3. Di Master jalankan **menu 1** sekali (menambah baris pengaturan baru), lalu tempel link tadi di sheet **Pengaturan**
+   baris **"Kop Rapor (ID / link gambar di Drive)"**.
+4. Jalankan **menu 2**. Kop dipasang di atas tab **Rapor** dan **Perbaikan** semua kelas, dan ikut tercetak di PDF.
+   Ganti kop = ganti link di Pengaturan, lalu menu 2 lagi. Bila dikosongkan, bagian atas hanya berisi nama sekolah.
+
 ## Mencoba dengan data uji (disarankan sebelum dipakai guru)
 1. **Rapor KM → Data uji → Isi Master dengan data uji (file BIG)**: 86 siswa di X.1, X.2, XI, XII, dua paket, satu koreksi.
 2. Lengkapi sheet **Pengaturan** (kepala sekolah, tanggal rapor).

@@ -61,6 +61,7 @@ function generateSemester() {
     }
     if (!sudahJadi_(ss, FILE_OK)) siapkanFileRapor_(ss); // juga memulihkan file setengah jadi / template lama
     terapkanAturanRapor_(ss);
+    pasangKop_(ss, model);
     catatFile_(model, 'RAPOR', r.Rombel, ss);
     jmlRapor++;
   });
@@ -195,7 +196,7 @@ function rumusBaris_(r) {
   return f;
 }
 
-var FILE_OK = 'rapor_km_file_v3'; // penanda: file Rapor dibangun dengan rumus sesuai locale
+var FILE_OK = 'rapor_km_file_v4'; // penanda: file Rapor dibangun dengan rumus sesuai locale
 var ATURAN_OK = 'rapor_km_aturan_v3'; // penanda: validasi & format bersyarat sudah memakai pemisah yang benar
 
 function adaSiswa_(sh) {
@@ -432,15 +433,20 @@ function siapkanFileRapor_(ss) {
 function info_(key) { return '_info!$B$' + (INFO_KEYS.indexOf(key) + 1); }
 
 function bangunTemplateRapor_(sh) {
-  var T1 = RP.TABLE_FIRST, TN = RP.TABLE_FIRST + RP.TABLE_ROWS - 1;
+  var O = RP.KOP, T1 = RP.TABLE_FIRST, TN = RP.TABLE_FIRST + RP.TABLE_ROWS - 1;
   var S = 'IFERROR(VLOOKUP($L$3,_siswa!$B:$I,', SE = ',FALSE),"")';
+  sh.getImages().forEach(function (im) { im.remove(); });
   sh.getRange(1, 1, sh.getMaxRows(), sh.getMaxColumns()).breakApart();
   sh.clear();
   sh.setColumnWidth(1, 32); sh.setColumnWidth(2, 250); sh.setColumnWidths(3, 6, 46);
   sh.setColumnWidth(9, 60); sh.setColumnWidth(10, 62); sh.setColumnWidth(11, 30); sh.setColumnWidth(12, 230);
-  sh.getRange('A1:J1').merge().setFormula(lokal_(sh, '=' + info_('Judul Rapor'))).setFontSize(13).setFontWeight('bold').setHorizontalAlignment('center');
-  sh.getRange('A2:J2').merge().setFormula(lokal_(sh, '=' + info_('Nama Sekolah'))).setFontSize(12).setFontWeight('bold').setHorizontalAlignment('center');
-  sh.getRange('A3:J3').setBorder(null, null, true, null, null, null, '#000000', SpreadsheetApp.BorderStyle.SOLID_MEDIUM);
+
+  // Blok kop (baris 1..O): diisi gambar oleh pasangKop_, atau nama sekolah bila tidak ada gambar
+  sh.getRange(1, 1, O, 10).merge().setHorizontalAlignment('center').setVerticalAlignment('middle')
+    .setFontSize(16).setFontWeight('bold');
+  sh.getRange(O + 1, 1, 1, 10).merge().setFormula(lokal_(sh, '=' + info_('Judul Rapor')))
+    .setFontSize(13).setFontWeight('bold').setHorizontalAlignment('center').setVerticalAlignment('middle');
+  sh.setRowHeight(O + 1, 28); sh.setRowHeight(O + 2, 6);
 
   var id = [
     ['Nama Peserta Didik', '=": "&' + S + '3' + SE, 'Kelas', '=": "&' + info_('Rombel')],
@@ -449,27 +455,29 @@ function bangunTemplateRapor_(sh) {
     ['', '', 'Tahun Pelajaran', '=": "&' + info_('Tahun Pelajaran')]
   ];
   id.forEach(function (r, i) {
-    var row = 5 + i;
+    var row = O + 3 + i;
     sh.getRange(row, 1, 1, 2).merge().setValue(r[0]);
     if (r[1]) sh.getRange(row, 3, 1, 4).merge().setFormula(lokal_(sh, r[1]));
     sh.getRange(row, 7, 1, 2).merge().setValue(r[2]);
     sh.getRange(row, 9, 1, 2).merge().setFormula(lokal_(sh, r[3]));
   });
+  sh.setRowHeights(O + 3, 4, 19); sh.setRowHeight(O + 7, 8);
 
-  // Header tabel (baris 9-10)
-  var hdr = function (a1, teks) { sh.getRange(a1).merge().setValue(teks); };
-  hdr('A9:A10', 'No'); hdr('B9:B10', 'Mata Pelajaran'); hdr('C9:F9', 'Rata-rata Lingkup Materi');
-  sh.getRange('C10:F10').setValues([['LM1', 'LM2', 'LM3', 'LM4']]);
-  hdr('G9:G10', 'STS'); hdr('H9:H10', 'SAS'); hdr('I9:I10', 'Nilai Akhir'); hdr('J9:J10', 'Predikat');
-  sh.getRange('A9:J10').setFontWeight('bold').setHorizontalAlignment('center').setVerticalAlignment('middle')
+  // Header tabel (2 baris)
+  var h1 = O + 8, h2 = O + 9;
+  var hdr = function (c1, c2, baris, teks) { sh.getRange(h1, c1, baris, c2 - c1 + 1).merge().setValue(teks); };
+  hdr(1, 1, 2, 'No'); hdr(2, 2, 2, 'Mata Pelajaran'); hdr(3, 6, 1, 'Rata-rata Lingkup Materi');
+  sh.getRange(h2, 3, 1, 4).setValues([['LM1', 'LM2', 'LM3', 'LM4']]);
+  hdr(7, 7, 2, 'STS'); hdr(8, 8, 2, 'SAS'); hdr(9, 9, 2, 'Nilai Akhir'); hdr(10, 10, 2, 'Predikat');
+  sh.getRange(h1, 1, 2, 10).setFontWeight('bold').setHorizontalAlignment('center').setVerticalAlignment('middle')
     .setWrap(true).setBackground('#d9d9d9');
 
   // Isi tabel (spill dari _rapor) — kolom K = KKTP (disembunyikan)
   sh.getRange(T1, 1).setFormula(lokal_(sh, '=IFERROR(FILTER(_rapor!B2:L,_rapor!A2:A=$L$3),"")'));
   sh.getRange(T1, 3, RP.TABLE_ROWS, 8).setHorizontalAlignment('center');
   sh.getRange(T1, 1, RP.TABLE_ROWS, 1).setHorizontalAlignment('center');
-  sh.getRange(9, 1, TN - 8, 10).setBorder(true, true, true, true, true, true, '#000000', SpreadsheetApp.BorderStyle.SOLID);
-  sh.setRowHeights(T1, RP.TABLE_ROWS, 20);
+  sh.getRange(h1, 1, TN - h1 + 1, 10).setBorder(true, true, true, true, true, true, '#000000', SpreadsheetApp.BorderStyle.SOLID);
+  sh.setRowHeights(T1, RP.TABLE_ROWS, 19);
 
   var r = TN + 1;
   sh.getRange(r, 1, 1, 8).merge().setValue('Jumlah').setHorizontalAlignment('right').setFontWeight('bold');
@@ -480,6 +488,7 @@ function bangunTemplateRapor_(sh) {
   sh.getRange(r + 2, 1, 1, 10).merge()
     .setValue('Nilai bercetak tebal/merah belum mencapai KKTP. Predikat: D = di bawah KKTP; rentang KKTP–100 dibagi tiga menjadi C, B, A.')
     .setFontSize(8).setFontStyle('italic').setWrap(true);
+  sh.setRowHeight(r + 3, 8);
 
   // Presensi
   var p = r + 4;
@@ -490,17 +499,20 @@ function bangunTemplateRapor_(sh) {
       .setFormula(lokal_(sh, '=": "&N(IFERROR(VLOOKUP($L$3,Presensi!$B:$F,' + (x[1] - 1) + ',FALSE),0))&" hari"'));
   });
   sh.getRange(p, 2, 4, 3).setBorder(true, true, true, true, null, null, '#000000', SpreadsheetApp.BorderStyle.SOLID);
+  sh.setRowHeights(p, 4, 18); sh.setRowHeight(p + 4, 10);
 
   // Tanda tangan
   var t = p + 5;
   sh.getRange(t, 7, 1, 4).merge().setFormula(lokal_(sh, '=' + info_('Tempat') + '&", "&' + info_('Tanggal Rapor'))).setHorizontalAlignment('center');
   sh.getRange(t + 1, 2).setValue('Orang Tua / Wali').setHorizontalAlignment('center');
   sh.getRange(t + 1, 7, 1, 4).merge().setValue('Wali Kelas').setHorizontalAlignment('center');
+  sh.setRowHeights(t + 2, 3, 16);
   sh.getRange(t + 5, 2).setFormula(lokal_(sh, '=' + S + '5' + SE)).setHorizontalAlignment('center').setFontWeight('bold').setFontLine('underline');
   sh.getRange(t + 5, 7, 1, 4).merge().setFormula(lokal_(sh, '=' + info_('Wali Kelas'))).setHorizontalAlignment('center').setFontWeight('bold').setFontLine('underline');
   sh.getRange(t + 6, 7, 1, 4).merge().setFormula(lokal_(sh, '=IF(' + info_('NIP Wali Kelas') + '="","","NIP. "&' + info_('NIP Wali Kelas') + ')')).setHorizontalAlignment('center');
   sh.getRange(t + 7, 3, 1, 5).merge().setValue('Mengetahui,').setHorizontalAlignment('center');
   sh.getRange(t + 8, 3, 1, 5).merge().setValue('Kepala Sekolah').setHorizontalAlignment('center');
+  sh.setRowHeights(t + 9, 3, 16);
   sh.getRange(t + 12, 3, 1, 5).merge().setFormula(lokal_(sh, '=' + info_('Kepala Sekolah'))).setHorizontalAlignment('center').setFontWeight('bold').setFontLine('underline');
   sh.getRange(t + 13, 3, 1, 5).merge().setFormula(lokal_(sh, '=IF(' + info_('NIP Kepala Sekolah') + '="","","NIP. "&' + info_('NIP Kepala Sekolah') + ')')).setHorizontalAlignment('center');
 
@@ -535,29 +547,34 @@ function terapkanAturanRapor_(ss) {
 }
 
 function bangunTemplatePerbaikan_(sh) {
-  var B1 = RP.PB_FIRST, BN = RP.PB_FIRST + RP.PB_ROWS - 1;
+  var O = RP.KOP, B1 = RP.PB_FIRST, BN = RP.PB_FIRST + RP.PB_ROWS - 1;
   var S = 'IFERROR(VLOOKUP($J$3,_siswa!$B:$I,', SE = ',FALSE),"")';
+  sh.getImages().forEach(function (im) { im.remove(); });
   sh.getRange(1, 1, sh.getMaxRows(), sh.getMaxColumns()).breakApart();
   sh.clear();
   [30, 150, 150, 72, 280, 45, 110, 70, 20, 230].forEach(function (w, i) { sh.setColumnWidth(i + 1, w); });
-  sh.getRange('A1:H1').merge().setValue('LAPORAN PERBAIKAN NILAI').setFontSize(13).setFontWeight('bold').setHorizontalAlignment('center');
-  sh.getRange('A2:H2').merge().setFormula(lokal_(sh, '=' + info_('Nama Sekolah') + '&"  —  "&' + info_('Semester') + '&" "&' + info_('Tahun Pelajaran')))
+  sh.getRange(1, 1, O, 8).merge().setHorizontalAlignment('center').setVerticalAlignment('middle')
+    .setFontSize(16).setFontWeight('bold');
+  sh.getRange(O + 1, 1, 1, 8).merge().setValue('LAPORAN PERBAIKAN NILAI').setFontSize(13).setFontWeight('bold').setHorizontalAlignment('center');
+  sh.getRange(O + 2, 1, 1, 8).merge().setFormula(lokal_(sh, '="Semester "&' + info_('Semester') + '&" — Tahun Pelajaran "&' + info_('Tahun Pelajaran')))
     .setHorizontalAlignment('center').setFontWeight('bold');
-  sh.getRange('A3:H3').setBorder(null, null, true, null, null, null, '#000000', SpreadsheetApp.BorderStyle.SOLID_MEDIUM);
-  sh.getRange('A4:B4').merge().setValue('Nama');
-  sh.getRange('C4:E4').merge().setFormula(lokal_(sh, '=": "&' + S + '3' + SE));
-  sh.getRange('F4:G4').merge().setValue('Kelas');
-  sh.getRange('H4').setFormula(lokal_(sh, '=": "&' + info_('Rombel')));
-  sh.getRange('A5:B5').merge().setValue('NIS');
-  sh.getRange('C5:E5').merge().setFormula(lokal_(sh, '=": "&$J$3'));
-  sh.getRange('F5:G5').merge().setValue('Data per');
-  sh.getRange('H5').setFormula(lokal_(sh, '=": "&' + info_('Diperbarui')));
-  sh.getRange('A6:H6').merge()
+  sh.setRowHeight(O + 3, 8);
+  var r1 = O + 4, r2 = O + 5;
+  sh.getRange(r1, 1, 1, 2).merge().setValue('Nama');
+  sh.getRange(r1, 3, 1, 3).merge().setFormula(lokal_(sh, '=": "&' + S + '3' + SE));
+  sh.getRange(r1, 6, 1, 2).merge().setValue('Kelas');
+  sh.getRange(r1, 8).setFormula(lokal_(sh, '=": "&' + info_('Rombel')));
+  sh.getRange(r2, 1, 1, 2).merge().setValue('NIS');
+  sh.getRange(r2, 3, 1, 3).merge().setFormula(lokal_(sh, '=": "&$J$3'));
+  sh.getRange(r2, 6, 1, 2).merge().setValue('Data per');
+  sh.getRange(r2, 8).setFormula(lokal_(sh, '=": "&' + info_('Diperbarui')));
+  sh.getRange(O + 6, 1, 1, 8).merge()
     .setValue('Daftar di bawah adalah nilai yang belum mencapai KKTP atau belum dikumpulkan. Temui guru mapel untuk remedial / susulan, lalu minta paraf.')
     .setFontStyle('italic').setWrap(true).setFontSize(9);
-  sh.setRowHeight(6, 32);
+  sh.setRowHeight(O + 6, 32); sh.setRowHeight(O + 7, 8);
 
-  sh.getRange('A8:H8').setValues([['No', 'Mata Pelajaran', 'Guru', 'Bagian', 'Materi / Deskripsi TP', 'Nilai', 'Status', 'Paraf Guru']])
+  var h = O + 8;
+  sh.getRange(h, 1, 1, 8).setValues([['No', 'Mata Pelajaran', 'Guru', 'Bagian', 'Materi / Deskripsi TP', 'Nilai', 'Status', 'Paraf Guru']])
     .setFontWeight('bold').setHorizontalAlignment('center').setBackground('#d9d9d9');
   sh.getRange(B1, 1).setFormula(lokal_(sh, '=IFERROR(FILTER(_perbaikan!B2:H,_perbaikan!A2:A=$J$3),"")'));
   sh.getRange(B1, 1, RP.PB_ROWS, 8).setVerticalAlignment('middle').setFontSize(9);
@@ -566,7 +583,7 @@ function bangunTemplatePerbaikan_(sh) {
   sh.getRange(B1, 1, RP.PB_ROWS, 1).setHorizontalAlignment('center');
   sh.getRange(B1, 4, RP.PB_ROWS, 1).setHorizontalAlignment('center');
   sh.getRange(B1, 6, RP.PB_ROWS, 1).setHorizontalAlignment('center');
-  sh.getRange(8, 1, RP.PB_ROWS + 1, 8).setBorder(true, true, true, true, true, true, '#000000', SpreadsheetApp.BorderStyle.SOLID);
+  sh.getRange(h, 1, RP.PB_ROWS + 1, 8).setBorder(true, true, true, true, true, true, '#000000', SpreadsheetApp.BorderStyle.SOLID);
 
   var t = BN + 2;
   sh.getRange(t, 1, 1, 8).merge()
@@ -588,4 +605,66 @@ function bangunTemplatePerbaikan_(sh) {
   ]);
   sh.getRange(1, 1, t + 8, 8).setFontFamily('Arial');
   sh.setHiddenGridlines(true);
+}
+
+/**
+ * Pasang kop di atas sheet Rapor & Perbaikan. Gambar dari Pengaturan "Kop Rapor"; bila kosong,
+ * blok kop berisi nama sekolah. Dijalankan setiap menu 2 agar perubahan kop ikut terbawa.
+ */
+var KOP_KOLOM = { Rapor: 10, Perbaikan: 8 };
+function pasangKop_(ss, model) {
+  var kop = ambilKop_(model);
+  Object.keys(KOP_KOLOM).forEach(function (nama) {
+    var sh = ss.getSheetByName(nama);
+    if (!sh) return;
+    sh.getImages().forEach(function (im) { im.remove(); });
+    var sel = sh.getRange(1, 1);
+    if (!kop) {
+      sel.setFormula(lokal_(sh, '=' + info_('Nama Sekolah')));
+      sh.setRowHeights(1, RP.KOP, 12);
+      return;
+    }
+    sel.setValue('');
+    var lebar = 0;
+    for (var c = 1; c <= KOP_KOLOM[nama]; c++) lebar += sh.getColumnWidth(c);
+    var tinggi = Math.round(lebar * kop.rasio);
+    sh.setRowHeights(1, RP.KOP, Math.ceil((tinggi + 4) / RP.KOP));
+    sh.insertImage(kop.blob, 1, 1, 0, 2).setWidth(lebar).setHeight(tinggi);
+  });
+}
+
+/** Ambil gambar kop (dengan cache) → { blob, rasio tinggi/lebar } atau null. */
+function ambilKop_(model) {
+  if ('_kop' in model) return model._kop;
+  var teks = String(model.p[P.KOP] || '').trim();
+  var m = teks.match(/[-\w]{25,}/);
+  model._kop = null;
+  if (!m) return null;
+  var blob;
+  try { blob = DriveApp.getFileById(m[0]).getBlob(); }
+  catch (e) { throw new Error('Gambar kop tidak bisa dibuka. Periksa ID/link di Pengaturan "' + P.KOP + '".'); }
+  // ukuran asli dari header PNG/JPEG; bawaan rasio kop sekolah bila tidak terbaca
+  model._kop = { blob: blob, rasio: rasioGambar_(blob.getBytes()) || (253 / 971) };
+  return model._kop;
+}
+
+function rasioGambar_(b) {
+  var u = function (i) { return b[i] & 255; };
+  if (u(0) === 0x89 && u(1) === 0x50) { // PNG
+    var w = (u(16) << 24) | (u(17) << 16) | (u(18) << 8) | u(19), h = (u(20) << 24) | (u(21) << 16) | (u(22) << 8) | u(23);
+    return w ? h / w : 0;
+  }
+  if (u(0) === 0xFF && u(1) === 0xD8) { // JPEG: cari penanda SOF
+    var i = 2;
+    while (i < b.length - 9) {
+      if (u(i) !== 0xFF) { i++; continue; }
+      var mk = u(i + 1), len = (u(i + 2) << 8) | u(i + 3);
+      if (mk >= 0xC0 && mk <= 0xCF && mk !== 0xC4 && mk !== 0xC8 && mk !== 0xCC) {
+        var hh = (u(i + 5) << 8) | u(i + 6), ww = (u(i + 7) << 8) | u(i + 8);
+        return ww ? hh / ww : 0;
+      }
+      i += 2 + len;
+    }
+  }
+  return 0;
 }

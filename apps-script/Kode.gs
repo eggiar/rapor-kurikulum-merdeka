@@ -30,6 +30,7 @@ var P = {
   BOBOT1: 'Bobot rata2(Harian, STS) %',
   BOBOT2: 'Bobot SAS %',
   KERTAS: 'Ukuran Kertas',
+  KOP: 'Kop Rapor (ID / link gambar di Drive)',
   FOLDER_INDUK: 'ID Folder Induk (opsional)',
   FOLDER_SEMESTER: 'ID Folder Semester (otomatis)'
 };
@@ -67,8 +68,9 @@ var SH_KONFIG = '_konfig';
 
 // ====== Tata letak file RAPOR KELAS ======
 var RP = {
-  TABLE_FIRST: 11, TABLE_ROWS: 22,   // baris tabel nilai di sheet Rapor
-  PB_FIRST: 9, PB_ROWS: 40           // baris tabel di sheet Perbaikan
+  KOP: 7,                            // baris 1..7 = blok kop (gambar)
+  TABLE_FIRST: 17, TABLE_ROWS: 22,   // baris tabel nilai di sheet Rapor (KOP + 10)
+  PB_FIRST: 16, PB_ROWS: 40          // baris tabel di sheet Perbaikan (KOP + 9)
 };
 var INFO_KEYS = ['Nama Sekolah', 'Tempat', 'Kepala Sekolah', 'NIP Kepala Sekolah', 'Rombel', 'Tingkat', 'Fase',
   'Wali Kelas', 'NIP Wali Kelas', 'Tahun Pelajaran', 'Semester', 'Tanggal Rapor', 'Judul Rapor', 'Diperbarui'];

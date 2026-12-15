@@ -41,6 +41,12 @@ function cetakPdf(rombel, jenis) {
       }
       cp.deleteColumns(kolomHapus, cp.getMaxColumns() - kolomHapus + 1);
       if (rapor) cp.hideColumns(11);
+      // pastikan gambar kop ikut tersalin
+      var imgTpl = tpl.getImages();
+      if (imgTpl.length && !cp.getImages().length) {
+        var kop = ambilKop_(model);
+        if (kop) cp.insertImage(kop.blob, 1, 1, 0, 2).setWidth(imgTpl[0].getWidth()).setHeight(imgTpl[0].getHeight());
+      }
       cp.setHiddenGridlines(true);
     });
     tmp.deleteSheet(tmp.getSheets()[0]); // sheet bawaan kosong
@@ -48,7 +54,7 @@ function cetakPdf(rombel, jenis) {
 
     var kertas = String(model.p[P.KERTAS] || 'F4').toUpperCase() === 'A4' ? 'A4' : 'folio';
     var url = 'https://docs.google.com/spreadsheets/d/' + tmp.getId() + '/export?format=pdf' +
-      '&size=' + kertas + '&portrait=true&fitw=true&gridlines=false&printtitle=false&sheetnames=false' +
+      '&size=' + kertas + '&portrait=true&scale=4&gridlines=false&printtitle=false&sheetnames=false' +
       '&pagenum=UNDEFINED&fzr=false&horizontal_alignment=CENTER&vertical_alignment=TOP' +
       '&top_margin=0.4&bottom_margin=0.4&left_margin=0.5&right_margin=0.5';
     var resp = UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });

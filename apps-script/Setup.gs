@@ -109,6 +109,7 @@ function buatPengaturan_(ss) {
     [P.BOBOT1, 70, 'NA = Bobot1% x rata2(Rata-rata Harian, STS) + Bobot2% x SAS'],
     [P.BOBOT2, 30, ''],
     [P.KERTAS, 'F4', 'A4 / F4'],
+    [P.KOP, '', 'Unggah gambar kop (PNG/JPG) ke Drive, lalu tempel link atau ID-nya di sini. Kosong = nama sekolah saja'],
     [P.FOLDER_INDUK, '', 'ID folder Drive tempat folder semester dibuat. Kosong = folder tempat Master berada'],
     [P.FOLDER_SEMESTER, '', 'Diisi otomatis oleh menu 2']
   ];
